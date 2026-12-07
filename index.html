@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>פותר הקוביה ההונגרית עם תמונות</title>
+<title>פותר הקוביה ההונגרית</title>
 <style>
 :root{--bg:#f6f3ee;--ink:#1d1b19;--muted:#77706a;--card:#fff;--line:#e7e1d8;--acc:#1f6f5c;--acc2:#e3f1ec;--warn:#d9822b;--bad:#c0392b;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -28,6 +28,10 @@ button:disabled{opacity:.45}
 .hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 22px}
 .hero h2{font-size:26px;margin:0;line-height:1.2}
 .hero p{margin:0;line-height:1.55;color:#4a4540}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;border-radius:10px;padding:10px;background:transparent;font-size:14px}
+.seg button.sel{background:var(--acc);color:#fff;font-weight:600}
+.vtype{margin:8px auto;max-width:520px}
 .steps3{display:flex;gap:8px;margin-top:6px}
 .steps3 div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;line-height:1.4}
 .steps3 b{display:block;font-size:20px;color:var(--acc)}
@@ -137,15 +141,16 @@ button:disabled{opacity:.45}
 <div class="app" id="app">
   <div class="top">
     <button class="iconbtn" id="panelBtn" title="פאנל אב־טיפוס">☰</button>
-    <h1 id="title">פותר הקוביה עם תמונות</h1>
+    <h1 id="title">פותר הקוביה ההונגרית</h1>
     <button class="iconbtn ghost" id="homeBtn" title="התחלה מחדש">⟲</button>
   </div>
 
   <!-- INTRO -->
   <section class="screen on" id="s-intro">
     <div class="hero">
-      <h2>קוביה עם תמונות?<br>צריך לסדר גם את הכיוון.</h2>
-      <p>בקוביה עם תמונות לא מספיק שכל פאה תהיה בצבע אחד: כל התמונות צריכות לעמוד באותו כיוון. אחרי שהחלקים במקום, רק 6 המרכזים יכולים להישאר מסובבים, ולכן הפתרון כולל גם שלב שמיישר אותם.</p>
+      <h2>מצלמים את הקוביה,<br>ופותרים צעד אחר צעד.</h2>
+      <div class="seg" id="typeSeg"><button data-v="plain">קוביה רגילה</button><button data-v="picture">קוביה עם תמונות</button></div>
+      <p id="introText"></p>
       <div class="steps3">
         <div><b>1</b>מצלמים 6 פאות, אחת אחרי השנייה, לפי ההדגמה</div>
         <div><b>2</b>בודקים שהזיהוי נכון ומתקנים בנגיעה</div>
@@ -185,7 +190,8 @@ button:disabled{opacity:.45}
   <!-- VERIFY -->
   <section class="screen" id="s-verify">
     <div class="vscroll">
-      <div class="note small">בכל מדבקה, התמונה הקטנה בפינה מראה איך המערכת זיהתה את הצבע ואת הכיוון. היא צריכה להיראות כמו המדבקה ולעמוד באותו כיוון. אם לא, נוגעים במדבקה ומתקנים.</div>
+      <div class="note small" id="vhelp">בכל מדבקה, התמונה הקטנה בפינה מראה איך המערכת זיהתה את הצבע ואת הכיוון. היא צריכה להיראות כמו המדבקה ולעמוד באותו כיוון. אם לא, נוגעים במדבקה ומתקנים.</div>
+      <div class="seg vtype" id="vtypeSeg"><button data-v="plain">קוביה רגילה</button><button data-v="picture">קוביה עם תמונות</button></div>
       <div id="vmsg"></div>
       <div class="net" id="vnet"></div>
       <div class="legend" id="vlegend"></div>
@@ -222,6 +228,8 @@ button:disabled{opacity:.45}
   <div style="display:flex;justify-content:space-between;align-items:center"><b>פאנל אב־טיפוס</b><button class="iconbtn ghost" id="panelClose">✕</button></div>
   <h5>קפיצה לשלב (עם נתוני הדגמה)</h5>
   <div class="row" id="jumpRow"></div>
+  <h5>סוג הקוביה</h5>
+  <div class="row" data-opt="cubeType"><button data-v="plain">רגילה</button><button data-v="picture">עם תמונות</button></div>
   <h5>פריסת מסך הצילום</h5>
   <div class="row" data-opt="capLayout">
     <button data-v="combined">מדריך + מצלמה יחד</button><button data-v="split">מדריך ואז מצלמה</button>
@@ -2480,12 +2488,14 @@ function features(cv){
   const a0=Math.round(s*0.03),a1=Math.round(s*0.17);
   for(let y=a0;y<s-a0;y++)for(let x=a0;x<s-a0;x++){const inner=x>a1&&x<s-a1&&y>a1&&y<s-a1;if(inner)continue;const o=(y*s+x)*4;R.push(px[o]);Gc.push(px[o+1]);B.push(px[o+2]);}
   const rgb=[median(R),median(Gc),median(B)];
-  return {g:{a:g,n:16},d:{a:d,n:12},rgb,lab:rgb2lab(...rgb)};}
+  let far=0,tot=0;const i0=Math.round(s*0.15),i1=Math.round(s*0.85);
+  for(let y=i0;y<i1;y+=2)for(let x=i0;x<i1;x+=2){const o=(y*s+x)*4;tot++;if(Math.abs(px[o]-rgb[0])+Math.abs(px[o+1]-rgb[1])+Math.abs(px[o+2]-rgb[2])>70)far++;}
+  return {g:{a:g,n:16},d:{a:d,n:12},rgb,detail:far/tot,lab:rgb2lab(...rgb)};}
 function score(f,T,q){ // f rotated counter-clockwise by q compared with template T
   let s=0;for(const k of ['g','d']){const r=norm(rotCW(f[k].a,f[k].n,-q));const t=norm(T[k].a);let v=0;for(let i=0;i<r.length;i++)v+=r[i]*t[i];s+=v;}return s;}
 function labDist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
 /* faces: {U:canvas300,...}. returns {data:{f:[{c,q,conf,colorDist,cell}]}, palette:[rgb], centersByColor} */
-function recognize(faces){const FACES='URFDLB';const all=[];
+function recognize(faces,opt){opt=opt||{};const FACES='URFDLB';const all=[];
   for(const f of FACES){const cs=cells(faces[f]);cs.forEach((cv,k)=>all.push(Object.assign({f,k,cell:cv},features(cv))));}
   const centers=FACES.split('').map(f=>all.find(s=>s.f===f&&s.k===4));
   let means=centers.map(c=>c.lab.slice());
@@ -2497,8 +2507,11 @@ function recognize(faces){const FACES='URFDLB';const all=[];
   assign();assign();
   // second-best colour margin
   for(const s of all){const ds=means.map(m=>labDist(s.lab,m)).sort((a,b)=>a-b);s.colorMargin=ds[1]-ds[0];}
+  // texture: how much detail the stickers carry (plain colour cube ~ low)
+  const tex=median(all.map(s=>s.detail));
   // rotations relative to each colour's center
-  for(let ci=0;ci<6;ci++){const grp=all.filter(s=>s.c===ci);let T={g:centers[ci].g,d:centers[ci].d};
+  if(opt.plain)for(const s of all){s.q=0;s.rotConf=1;}
+  else for(let ci=0;ci<6;ci++){const grp=all.filter(s=>s.c===ci);let T={g:centers[ci].g,d:centers[ci].d};
     for(let pass=0;pass<2;pass++){
       for(const s of grp){if(s.k===4){s.q=0;s.rotConf=1;continue;}const sc=[0,1,2,3].map(q=>score(s,T,q));
         const order=[0,1,2,3].sort((a,b)=>sc[b]-sc[a]);s.q=order[0];s.rotConf=sc[order[0]]-sc[order[1]];}
@@ -2506,9 +2519,9 @@ function recognize(faces){const FACES='URFDLB';const all=[];
       const nt={};for(const k of ['g','d']){const n=T[k].n||centers[ci][k].n;const acc=new Float32Array(n*n);
         for(const s of grp){const r=norm(rotCW(s[k].a,s[k].n,-s.q));for(let i=0;i<acc.length;i++)acc[i]+=r[i];}nt[k]={a:acc,n};}
       T=nt;}}
-  const data={};for(const f of FACES)data[f]=all.filter(s=>s.f===f).sort((a,b)=>a.k-b.k).map(s=>({c:s.c,q:s.q,cell:s.cell,rgb:s.rgb,rotConf:s.rotConf,colorMargin:s.colorMargin,lowConf:s.k!==4&&(s.rotConf<0.12||s.colorMargin<6)}));
+  const data={};for(const f of FACES)data[f]=all.filter(s=>s.f===f).sort((a,b)=>a.k-b.k).map(s=>({c:s.c,q:s.q,cell:s.cell,rgb:s.rgb,rotConf:s.rotConf,colorMargin:s.colorMargin,lowConf:s.k!==4&&((!opt.plain&&s.rotConf<0.12)||s.colorMargin<6)}));
   const palette=centers.map(c=>c.rgb);
-  return {data,palette};}
+  return {data,palette,texture:tex};}
 G.Vision={warp,recognize,cells,homography,relRot:(c,t)=>{const a=features(c),b=features(t);const sc=[0,1,2,3].map(q=>score(a,b,q));return sc.map(v=>+v.toFixed(2));}};
 })(window);
 </script>
@@ -2520,7 +2533,7 @@ const TEMPLATES=[{"src": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 const C=CubeCore,FACES=C.FACES;
 const $=id=>document.getElementById(id);
 const STANDALONE=(()=>{try{return window.top===window.self;}catch(e){return false;}})();
-const OPTS={capLayout:'combined',verifyLayout:'list',solveLayout:'3d',liveCam:STANDALONE,adjust:true,autoFix:true,autoView:false,loop:false,notation:true,speed:1};
+const OPTS={cubeType:'picture',capLayout:'combined',verifyLayout:'list',solveLayout:'3d',liveCam:STANDALONE,adjust:true,autoFix:true,autoView:false,loop:false,notation:true,speed:1};
 const SEQ=[
  {f:'F',title:'פאה 1 מתוך 6: הפאה הקדמית',text:'בחר פאה והחזק אותה מולך. זו תהיה “הקדמית” לאורך כל התהליך, אז שים לב גם מה למעלה.',keys:['F']},
  {f:'L',title:'פאה 2: הפאה השמאלית',text:'סובב את כל הקוביה רבע סיבוב ימינה. הפאה שהייתה משמאל עכשיו מולך.',keys:['F','L']},
@@ -2536,7 +2549,7 @@ const S={stage:'intro',capIdx:0,faces:{},photo:null,quad:null,recog:null,data:nu
 function toast(t,ms){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms||2600);}
 function busy(on,t){$('busy').classList.toggle('on',on);if(t)$('busyText').textContent=t;}
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));S.stage=id;
-  $('title').textContent={intro:'פותר הקוביה עם תמונות',capture:'צילום הקוביה',adjust:'כיוונון',verify:'בדיקת הזיהוי',solve:'פתרון'}[id];
+  $('title').textContent={intro:'פותר הקוביה ההונגרית',capture:'צילום הקוביה',adjust:'כיוונון',verify:'בדיקת הזיהוי',solve:'פתרון'}[id];
   if(id!=='capture')stopCam();onResize();syncJump();}
 
 /* ---------- solver worker ---------- */
@@ -2558,6 +2571,11 @@ function rounded(cv,size,rot,opts){opts=opts||{};const o=document.createElement(
   if(opts.bg){x.fillStyle=opts.bg;x.fillRect(0,0,size,size);}
   if(cv){x.save();x.translate(size/2,size/2);x.rotate((rot||0)*Math.PI/2);x.drawImage(cv,-size/2,-size/2,size,size);x.restore();}
   return o;}
+const PLAIN_COLORS=['#f4f4f2','#c8102e','#009b48','#ffd500','#ff5800','#0046ad'];const PLAIN={};
+function plainTpl(c){if(!PLAIN[c]){const cv=document.createElement('canvas');cv.width=cv.height=112;const x=cv.getContext('2d');x.fillStyle=PLAIN_COLORS[c];x.fillRect(0,0,112,112);
+  const g=x.createLinearGradient(0,0,112,112);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(0,0,0,.08)');x.fillStyle=g;x.fillRect(0,0,112,112);PLAIN[c]=cv;}return PLAIN[c];}
+const isPlain=()=>OPTS.cubeType==='plain';
+const tplFor=c=>isPlain()?plainTpl(c):TPL[c];
 function rotatedCanvas(cv,q,size){return rounded(cv,size||64,q);}
 const TPL={};
 function loadTemplates(){return Promise.all(TEMPLATES.map((t,i)=>new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=112;c.getContext('2d').drawImage(im,0,0,112,112);TPL[i]=c;res();};im.src=t.src;})))
@@ -2692,7 +2710,16 @@ function acceptFace(cv,quad){const f=SEQ[S.capIdx].f;const warped=Vision.warp(cv
 
 /* ---------- recognition & verify ---------- */
 function runRecognition(){busy(true,'מזהה צבעים וכיוונים…');setTimeout(()=>{const faces={};for(const f of FACES)faces[f]=S.faces[f].warped;
-  const r=Vision.recognize(faces);S.data=r.data;S.palette=r.palette;S.centerCells=FACES.split('').map(f=>S.data[f][4].cell);S.fixed=new Set();busy(false);renderVerify();show('verify');},60);}
+  let r=Vision.recognize(faces,{plain:isPlain()});
+  const guess=r.texture<0.1?'plain':'picture';
+  if(guess!==OPTS.cubeType&&!S.demo){OPTS.cubeType=guess;r=Vision.recognize(faces,{plain:isPlain()});syncType();toast(guess==='plain'?'נראה שזו קוביה רגילה, בלי תמונות. אפשר לשנות למעלה.':'נראה שיש תמונות על המדבקות. אפשר לשנות למעלה.',4200);}
+  setRecog(r);busy(false);renderVerify();show('verify');},60);}
+function setRecog(r){S.data=r.data;S.palette=r.palette;S.centerCells=FACES.split('').map(f=>S.data[f][4].cell);S.fixed=new Set();}
+function rerecognize(){if(!S.faces.F)return;const faces={};for(const f of FACES)faces[f]=S.faces[f].warped;setRecog(Vision.recognize(faces,{plain:isPlain()}));renderVerify();}
+function syncType(){document.querySelectorAll('#typeSeg button,#vtypeSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.v===OPTS.cubeType));
+  $('introText').textContent=isPlain()?'מצלמים את 6 הפאות, המערכת מזהה את הצבעים ומחשבת פתרון קצר, בדרך כלל כ־20 מהלכים.':'בקוביה עם תמונות לא מספיק שכל פאה תהיה בצבע אחד: כל התמונות צריכות לעמוד באותו כיוון. אחרי שהחלקים במקום, רק 6 המרכזים יכולים להישאר מסובבים, ולכן הפתרון כולל גם שלב שמיישר אותם.';}
+function setType(v){if(OPTS.cubeType===v)return;OPTS.cubeType=v;syncType();syncPanel();if(S.stage==='verify')rerecognize();}
+document.querySelectorAll('#typeSeg,#vtypeSeg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setType(b.dataset.v);}));
 const rgbCss=c=>`rgb(${c.map(Math.round).join(',')})`;
 function renderVerify(){const pos={U:[0,1],L:[1,0],F:[1,1],R:[1,2],B:[1,3],D:[2,1]};let cellsHtml=[];
   const net=$('vnet');net.innerHTML='';net.classList.toggle('list',OPTS.verifyLayout==='list');
@@ -2702,7 +2729,7 @@ function renderVerify(){const pos={U:[0,1],L:[1,0],F:[1,1],R:[1,2],B:[1,3],D:[2,
     const face=document.createElement('div');face.className='face';
     S.data[f].forEach((d,k)=>{const cell=document.createElement('div');cell.className='cell'+(d.lowConf?' low':'')+(S.fixed.has(f+k)?' fixed':'');
       cell.appendChild(rounded(d.cell,80,0));const bar=document.createElement('div');bar.className='bar';bar.style.background=rgbCss(S.palette[d.c]);cell.appendChild(bar);
-      if(k!==4){const mini=document.createElement('div');mini.className='mini';mini.appendChild(rotatedCanvas(S.centerCells[d.c],d.q,48));cell.appendChild(mini);}
+      if(k!==4&&!isPlain()){const mini=document.createElement('div');mini.className='mini';mini.appendChild(rotatedCanvas(S.centerCells[d.c],d.q,48));cell.appendChild(mini);}
       cell.onclick=()=>openSheet(f,k);face.appendChild(cell);});
     wrap.appendChild(face);const lab=document.createElement('div');lab.className='flabel';lab.textContent={U:'עליונה',L:'שמאלית',F:'קדמית',R:'ימנית',B:'אחורית',D:'תחתונה'}[f];wrap.appendChild(lab);net.appendChild(wrap);}
   const cnt=[0,0,0,0,0,0];for(const f of FACES)for(const d of S.data[f])cnt[d.c]++;
@@ -2710,12 +2737,12 @@ function renderVerify(){const pos={U:[0,1],L:[1,0],F:[1,1],R:[1,2],B:[1,3],D:[2,
   const low=FACES.split('').reduce((a,f)=>a+S.data[f].filter(d=>d.lowConf).length,0);
   let msg='';if(cnt.some(n=>n!==9))msg+=`<div class="note err">יש צבע שמופיע יותר או פחות מ־9 פעמים. מתקנים בנגיעה על המדבקה.</div>`;
   if(low)msg+=`<div class="note warn">${low} מדבקות מסומנות בקו מקווקו: שם הזיהוי פחות בטוח, כדאי לבדוק אותן.</div>`;
-  $('vmsg').innerHTML=msg;}
+  $('vmsg').innerHTML=msg;$('vhelp').textContent=isPlain()?'הפס הצבעוני בכל מדבקה מראה איזה צבע זוהה. אם צבע לא נכון, נוגעים במדבקה ומתקנים.':'בכל מדבקה, התמונה הקטנה בפינה מראה איך המערכת זיהתה את הצבע ואת הכיוון. היא צריכה להיראות כמו המדבקה ולעמוד באותו כיוון. אם לא, נוגעים במדבקה ומתקנים.';}
 let sheetAt=null;
 function openSheet(f,k){sheetAt={f,k};const d=S.data[f][k];$('sbig').innerHTML='';$('sbig').appendChild(rounded(d.cell,300,0));
   const sc=$('scolors');sc.innerHTML='';if(k===4)sc.innerHTML='<div class="small muted" style="grid-column:1/-1">זה מרכז הפאה, והוא קובע את הצבע שלה.</div>';else S.centerCells.forEach((cc,i)=>{const b=document.createElement('button');b.className='opt'+(d.c===i?' sel':'');b.appendChild(rounded(cc,80,0));
     b.onclick=()=>{d.c=i;d.lowConf=false;openSheet(f,k);renderVerify();};sc.appendChild(b);});
-  const sr=$('srots');sr.innerHTML='';if(k===4){sr.innerHTML='<div class="small muted" style="grid-column:1/-1">המרכז הוא נקודת הייחוס לכיוון של הצבע שלו.</div>';}
+  const sr=$('srots');sr.innerHTML='';sr.previousElementSibling.style.display=isPlain()?'none':'';if(isPlain()){}else if(k===4){sr.innerHTML='<div class="small muted" style="grid-column:1/-1">המרכז הוא נקודת הייחוס לכיוון של הצבע שלו.</div>';}
   else [0,1,2,3].forEach(q=>{const b=document.createElement('button');b.className='opt'+(d.q===q?' sel':'');b.appendChild(rotatedCanvas(S.centerCells[d.c],q,90));
     b.onclick=()=>{d.q=q;d.lowConf=false;openSheet(f,k);renderVerify();};sr.appendChild(b);});
   $('sheet').classList.add('on');}
@@ -2728,6 +2755,8 @@ async function computeSolution(){const v=C.validate(S.data);if(Array.isArray(v))
     $('vmsg').innerHTML=`<div class="note err">${m[r.error]||'שגיאה'}</div>`;toast(m[r.error]);return;}
   buildSolution(r.solution);}
 function buildSolution(solStr){
+  if(isPlain()){const model=C.buildModel(S.data);const moves=C.simplify(C.splitAlg(solStr)).map(m=>({m,ph:0}));const states=[C.cloneModel(model)];
+    for(const mv of moves)states.push(C.applyMove(C.cloneModel(states[states.length-1]),mv.m));S.sol={moves,states,idx:0,model,phA:moves.length,phB:0};openSolve();return;}
   const model=C.buildModel(S.data);const plan=C.orientationPlan(model,solStr);
   if(OPTS.autoFix&&plan.corrections.length){for(const c of plan.corrections){const d=S.data[c.home][c.k];d.q=(d.q+c.delta)%4;S.fixed.add(c.home+c.k);}
     toast(`תוקן אוטומטית הכיוון של ${plan.corrections.length} מדבקות`);}
@@ -2750,7 +2779,7 @@ function describe(m){const {f,q}=C.parseMove(m);const half=q===2;const cw=q===1;
   if(half)return `חצי סיבוב לפאה ${FN[f]}<small>שני רבעי סיבוב באותו כיוון</small>`;
   return `${t[cw?0:1]}<small>רבע סיבוב לפאה ${FN[f]}</small>`;}
 const VIEWS={def:[5.2,4.4,6.6],L:[-5.2,4.4,6.6],D:[5.2,-4.4,6.6],B:[-4.6,4.4,-6.8]};
-function solveTex(s){if(S.demo&&!S.faces.F)return rounded(TPL[s.c],96,s.q);const cap=S.data[s.home][s.k];return rounded(cap.cell,96,0);}
+function solveTex(s){if(S.demo&&!S.faces.F)return rounded(tplFor(s.c),96,s.q);const cap=S.data[s.home][s.k];return rounded(cap.cell,96,0);}
 function openSolve(){show('solve');applySolveLayout();if(!solveView){solveView=new CubeView($('view3d'),{drag:true});}
   solveView.setModel(S.sol.states[0],solveTex);const ctr=S.data;
   $('hold').innerHTML='';const a=document.createElement('span');a.textContent='החזק כך: מולך';$('hold').appendChild(a);$('hold').appendChild(rounded(ctr.F[4].cell,52,0));
@@ -2761,11 +2790,11 @@ async function goStep(i,animate){const sol=S.sol;sol.idx=Math.max(0,Math.min(sol
   $('progbar').style.width=(sol.idx/n*100)+'%';$('doneBadge').style.display='none';
   $('prevBtn').disabled=sol.idx===0;
   renderFlat(sol.states[sol.idx]);
-  if(sol.idx>=n){$('stepno').textContent=`${n} צעדים, סיימת`;$('phase').textContent='סיום';$('mnot').textContent='✓';$('mdesc').innerHTML='הקוביה פתורה, וכל התמונות עומדות באותו כיוון.<small>אפשר לחזור אחורה כדי לבדוק צעדים</small>';
+  if(sol.idx>=n){$('stepno').textContent=`${n} צעדים, סיימת`;$('phase').textContent='סיום';$('mnot').textContent='✓';$('mdesc').innerHTML=(isPlain()?'הקוביה פתורה.':'הקוביה פתורה, וכל התמונות עומדות באותו כיוון.')+'<small>אפשר לחזור אחורה כדי לבדוק צעדים</small>';
     $('nextBtn').textContent='להתחיל מחדש';solveView.setState(sol.states[n]);solveView.setView(VIEWS.def);$('doneBadge').style.display='flex';renderFlat(sol.states[n]);return;}
   $('nextBtn').textContent='ביצעתי ✓';
   const mv=sol.moves[sol.idx];$('stepno').textContent=`צעד ${sol.idx+1} מתוך ${n}`;
-  $('phase').textContent=mv.ph===0?`שלב א׳: סידור החלקים (${sol.phA})`:`שלב ב׳: יישור המרכזים (${sol.phB})`;
+  $('phase').textContent=isPlain()?'פתרון הקוביה':mv.ph===0?`שלב א׳: סידור החלקים (${sol.phA})`:`שלב ב׳: יישור המרכזים (${sol.phB})`;
   if(mv.ph===1&&sol.idx===sol.phA&&animate)toast('החלקים במקום. עכשיו מיישרים את התמונות במרכזים, ייתכן שזה ייראה כאילו מערבבים שוב.',4200);
   $('mnot').textContent=mv.m;$('mdesc').innerHTML=describe(mv.m);
   const f=mv.m[0];solveView.setView(OPTS.autoView&&VIEWS[f]?VIEWS[f]:VIEWS.def);
@@ -2789,7 +2818,7 @@ function makeDemo(){const d0={};for(const f of FACES)d0[f]=Array.from({length:9}
   while(scr.length<24){const m=mv[Math.floor(Math.random()*18)];if(m[0]===last)continue;last=m[0];scr.push(m);}
   C.applyAlg(st,scr.join(' '));DEMO=C.readFacelets(st);}
 function demoFaceCanvas(f){const S0=300,c=document.createElement('canvas');c.width=c.height=S0;const x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,S0,S0);
-  DEMO[f].forEach((s,k)=>{const i=(k/3)|0,j=k%3;const q=C.qFor(f,s.up);x.drawImage(rounded(TPL[s.c],88,q),j*100+6,i*100+6,88,88);});return c;}
+  DEMO[f].forEach((s,k)=>{const i=(k/3)|0,j=k%3;const q=C.qFor(f,s.up);x.drawImage(rounded(tplFor(s.c),88,isPlain()?0:q),j*100+6,i*100+6,88,88);});return c;}
 function demoPhoto(f){const W=900,H=1200,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#e9e4dc');g.addColorStop(1,'#c9c1b5');x.fillStyle=g;x.fillRect(0,0,W,H);
   const face=demoFaceCanvas(f);const a=(Math.random()-.5)*0.14,h=270;x.save();x.translate(W/2,H/2);x.rotate(a);x.drawImage(face,-h,-h,2*h,2*h);x.restore();
@@ -2805,7 +2834,7 @@ async function jump(k){closePanel();if(k==='intro'){reset();return;}
   if(!S.demo||!DEMO){S.demo=true;S.faces={};makeDemo();}
   if(k.startsWith('cap')){const i=+k.slice(3);S.faces={};for(let j=0;j<i;j++){const w=demoFaceCanvas(SEQ[j].f);S.faces[SEQ[j].f]={warped:w,cells:Vision.cells(w)};}enterCapture(i);return;}
   if(k==='adjust'){S.capIdx=0;const ph=demoPhoto('F');openAdjust(ph.canvas,ph.quad);return;}
-  demoAllFaces();const faces={};for(const f of FACES)faces[f]=S.faces[f].warped;const r=Vision.recognize(faces);S.data=r.data;S.palette=r.palette;S.centerCells=FACES.split('').map(f=>S.data[f][4].cell);S.fixed=new Set();
+  demoAllFaces();const faces={};for(const f of FACES)faces[f]=S.faces[f].warped;setRecog(Vision.recognize(faces,{plain:isPlain()}));
   if(k==='verify'){renderVerify();show('verify');return;}
   await computeSolution();if(!S.sol)return;
   if(k==='solveB')goStep(S.sol.phA,true);if(k==='done')goStep(S.sol.moves.length,false);}
@@ -2814,7 +2843,7 @@ function closePanel(){$('panel').classList.remove('on');$('scrim').classList.rem
 function syncPanel(){document.querySelectorAll('[data-opt]').forEach(r=>r.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',OPTS[r.dataset.opt]===b.dataset.v)));
   document.querySelectorAll('[data-t]').forEach(i=>i.checked=!!OPTS[i.dataset.t]);document.querySelectorAll('[data-r]').forEach(i=>i.value=OPTS[i.dataset.r]);}
 document.querySelectorAll('[data-opt]').forEach(r=>r.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;OPTS[r.dataset.opt]=b.dataset.v;syncPanel();
-  if(r.dataset.opt==='capLayout'&&S.stage==='capture')enterCapture(S.capIdx);if(r.dataset.opt==='solveLayout')applySolveLayout();if(r.dataset.opt==='verifyLayout'&&S.data)renderVerify();}));
+  if(r.dataset.opt==='capLayout'&&S.stage==='capture')enterCapture(S.capIdx);if(r.dataset.opt==='solveLayout')applySolveLayout();if(r.dataset.opt==='verifyLayout'&&S.data)renderVerify();if(r.dataset.opt==='cubeType'){OPTS.cubeType='';setType(b.dataset.v);if(S.demo&&S.stage!=='intro'){makeDemo();jump(S.stage==='solve'?'solve':S.stage==='verify'?'verify':'cap0');}}}));
 document.querySelectorAll('[data-t]').forEach(i=>i.addEventListener('change',()=>{OPTS[i.dataset.t]=i.checked;
   if(i.dataset.t==='notation')applySolveLayout();if(i.dataset.t==='liveCam'&&S.stage==='capture'&&!S.demo){stopCam();startCam();}
   if((i.dataset.t==='loop'||i.dataset.t==='autoView')&&S.stage==='solve')goStep(S.sol.idx,false);}));
@@ -2837,7 +2866,7 @@ $('nextBtn').onclick=()=>{if(S.sol.idx>=S.sol.moves.length){reset();return;}goSt
 $('prevBtn').onclick=()=>goStep(S.sol.idx-1,true);$('replay').onclick=()=>goStep(S.sol.idx,false);
 function onResize(){if(S.stage==='adjust')drawAdjust();}
 window.addEventListener('resize',onResize);
-loadTemplates().then(()=>{initWorker();syncJump();});
+syncType();loadTemplates().then(()=>{initWorker();syncJump();});
 </script>
 </body>
 </html>
